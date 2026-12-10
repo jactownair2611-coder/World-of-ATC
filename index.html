@@ -44,10 +44,11 @@
       <div id="flight-list" class="flight-list"><p class="empty-state">No active flights. Request an arrival to begin operations.</p></div>
       <div class="ops-actions">
         <button id="arrival-button" class="action-button">＋ REQUEST ARRIVAL</button>
-        <button id="service-button" class="action-button secondary" disabled>START TURNAROUND</button>
-        <button id="depart-button" class="action-button secondary" disabled>CLEAR FOR DEPARTURE</button>
+        <button id="clear-landing-button" class="action-button secondary" disabled>CLEAR TO LAND</button>
+        <button id="service-button" class="action-button secondary" disabled>ASSIGN RAMP CREW</button>
+        <button id="depart-button" class="action-button secondary" disabled>CLEAR FOR PUSHBACK</button>
       </div>
-      <p class="hint">Select a flight to view its current operational state.</p>
+      <p id="flight-detail" class="hint">Select a flight to view its current operational state.</p>
     </div>
     <button id="menu-button" class="back-button">← MAIN MENU</button>
     <div class="camera-hint">DRAG TO ORBIT · SCROLL TO ZOOM</div>
