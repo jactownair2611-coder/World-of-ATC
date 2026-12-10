@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { AirportOperations, FLIGHT_STATES } from "./operations.js";
 
 // WORLD OF ATC — playable foundation, version 0.1
 const viewport = document.querySelector("#viewport");
@@ -110,62 +111,97 @@ function makePlane(color=0xe9ecec){
  for(const x of [-4,4]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.3,10),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,1.2,7);g.add(wheel);}
  g.userData.bodyMaterial=body;return g;
 }
-const flights=[];
-let selectedFlight=null, money=2500, flightNumber=1;
-const states={APPROACHING:"APPROACHING",LANDING:"LANDING",TAXI:"TAXI TO STAND",PARKED:"PARKED · IDLE",SERVICING:"SERVICING",READY:"READY FOR PUSHBACK",DEPARTING:"DEPARTING",COMPLETE:"COMPLETE"};
 const $=id=>document.getElementById(id);
 function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300);}
+const operations=new AirportOperations({onEvent:event=>{if(event.type==="state-change"||event.type==="arrival-created")toast(event.message);}});
+const planeVisuals=new Map();
+let selectedFlightId=null;
+const stateLabels={
+ [FLIGHT_STATES.APPROACHING]:"APPROACH QUEUE",[FLIGHT_STATES.LANDING]:"LANDING",
+ [FLIGHT_STATES.TAXI_TO_STAND]:"TAXI TO STAND",[FLIGHT_STATES.PARKED_IDLE]:"PARKED · IDLE",
+ [FLIGHT_STATES.SERVICING]:"TURNAROUND",[FLIGHT_STATES.READY_FOR_PUSHBACK]:"READY FOR PUSHBACK",
+ [FLIGHT_STATES.PUSHBACK_AND_TAXI]:"PUSHBACK / TAXI",[FLIGHT_STATES.TAKEOFF]:"TAKEOFF",
+ [FLIGHT_STATES.COMPLETE]:"COMPLETE"
+};
 function renderFlights(){
  const list=$("flight-list");list.innerHTML="";
- if(!flights.length){list.innerHTML='<p class="empty-state">No active flights. Request an arrival to begin operations.</p>';return;}
- flights.filter(f=>f.state!=="COMPLETE").forEach(f=>{
-  const row=document.createElement("div");row.className="flight-row"+(f===selectedFlight?" selected":"");
-  row.innerHTML='<div><b>'+f.callsign+'</b><small>'+f.aircraft+' · STAND '+f.stand+'</small></div><span class="flight-state">'+states[f.state]+'</span>';
-  row.addEventListener("click",()=>{selectedFlight=f;renderFlights();updateActions();});list.appendChild(row);
- });
+ const active=operations.flights.filter(f=>f.state!==FLIGHT_STATES.COMPLETE);
+ if(!active.length){list.innerHTML='<p class="empty-state">No active flights. Request an arrival to begin operations.</p>';return;}
+ for(const f of active){
+  const row=document.createElement("div");row.className="flight-row"+(f.id===selectedFlightId?" selected":"");
+  const stand=f.state===FLIGHT_STATES.APPROACHING?"STAND PENDING":"STAND "+f.stand.id;
+  row.innerHTML='<div><b>'+f.callsign+'</b><small>'+f.aircraft+' · CLASS '+f.aircraftClass+' · '+stand+'</small></div><span class="flight-state">'+stateLabels[f.state]+'</span>';
+  row.addEventListener("click",()=>{selectedFlightId=f.id;renderFlights();updateActions();});list.appendChild(row);
+ }
 }
+function selectedFlight(){return operations.getFlight(selectedFlightId);}
 function updateActions(){
- const f=selectedFlight;
- $("service-button").disabled=!f||f.state!=="PARKED";
- $("depart-button").disabled=!f||f.state!=="READY";
+ const f=selectedFlight();
+ $("clear-landing-button").disabled=!f||f.state!==FLIGHT_STATES.APPROACHING||operations.runwayOwner!==null;
+ $("service-button").disabled=!f||f.state!==FLIGHT_STATES.PARKED_IDLE;
+ $("depart-button").disabled=!f||f.state!==FLIGHT_STATES.READY_FOR_PUSHBACK;
+ const detail=$("flight-detail");
+ if(!f){detail.textContent="Select a flight to inspect its operation.";return;}
+ if(f.state===FLIGHT_STATES.SERVICING){
+  const tasks=[...f.activeTasks.map(t=>t.label),...f.phaseTasks.filter(t=>!t.started&&!t.done).map(t=>"Waiting: "+t.label)];
+  detail.textContent="TURNAROUND "+Math.floor(f.serviceElapsed)+"s / "+f.turnaroundLimit+"s · "+(tasks.join(" · ")||"Finishing phase");
+ }else detail.textContent=f.callsign+" · "+f.aircraft+" · "+stateLabels[f.state]+" · "+f.stand.id;
+}
+function createPlaneVisual(f){
+ const plane=makePlane([0xe9ecec,0xd9e8ee,0xe4d7c1,0xdde5dc,0xe7e2d8][f.id%5]);
+ plane.position.set(-105,14,-31);plane.rotation.y=Math.PI/2;scene.add(plane);planeVisuals.set(f.id,plane);return plane;
 }
 function spawnArrival(){
- if(flights.filter(f=>f.state!=="COMPLETE").length>=5){toast("Apron capacity reached. Complete a departure first.");return;}
- const stand=flights.length%5, x=-46+stand*23;
- const plane=makePlane([0xe9ecec,0xd9e8ee,0xe4d7c1,0xdde5dc][stand%4]);
- plane.position.set(-105,0,-31);plane.rotation.y=Math.PI;scene.add(plane);
- const f={id:flightNumber++,callsign:["JAM","CAR","SKY","WJA","AAL"][stand]+" "+(410+Math.floor(Math.random()*580)),aircraft:["Airbus A320","Boeing 737-800","ATR 72-600","Airbus A321"][Math.floor(Math.random()*4)],stand:stand+1,state:"APPROACHING",plane,targetX:x,targetZ:64,progress:0};
- flights.push(f);selectedFlight=f;renderFlights();updateActions();toast(f.callsign+" entering the arrival sequence.");
+ const result=operations.createArrival();
+ if(!result.ok){toast(result.reason);return;}
+ const f=result.flight;createPlaneVisual(f);selectedFlightId=f.id;renderFlights();updateActions();
+}
+function clearLanding(){
+ const f=selectedFlight();if(!f)return;
+ const result=operations.clearToLand(f.id);if(!result.ok)toast(result.reason);
+ renderFlights();updateActions();
 }
 function startService(){
- const f=selectedFlight;if(!f||f.state!=="PARKED")return;
- f.state="SERVICING";f.service=0;renderFlights();updateActions();toast("Turnaround started · ground crew assigned.");
+ const f=selectedFlight();if(!f)return;
+ const result=operations.startTurnaround(f.id);if(!result.ok)toast(result.reason);
+ renderFlights();updateActions();
 }
 function clearDeparture(){
- const f=selectedFlight;if(!f||f.state!=="READY")return;
- f.state="DEPARTING";f.progress=0;renderFlights();updateActions();toast("Departure clearance issued for "+f.callsign+".");
+ const f=selectedFlight();if(!f)return;
+ const result=operations.clearForPushback(f.id);if(!result.ok)toast(result.reason);
+ renderFlights();updateActions();
 }
 $("arrival-button").addEventListener("click",spawnArrival);
+$("clear-landing-button").addEventListener("click",clearLanding);
 $("service-button").addEventListener("click",startService);
 $("depart-button").addEventListener("click",clearDeparture);
 $("start-button").addEventListener("click",()=>{$("main-menu").classList.add("hidden");$("game-ui").classList.remove("hidden");controls.target.set(0,0,25);camera.position.set(145,125,165);toast("Welcome to Kingston. Tower is yours.");});
 $("menu-button").addEventListener("click",()=>{$("game-ui").classList.add("hidden");$("main-menu").classList.remove("hidden");});
 
 const clockStart=Date.now();
-function updateFlight(f,dt){
- if(f.state==="APPROACHING"){f.progress=Math.min(1,f.progress+dt*.22);f.plane.position.set(-105+f.progress*105,Math.max(0,12*Math.sin(f.progress*Math.PI)), -31);if(f.progress>=1){f.state="LANDING";f.progress=0;}}
- else if(f.state==="LANDING"){f.progress=Math.min(1,f.progress+dt*.12);f.plane.position.set(0,0,-31+f.progress*35);if(f.progress>=1){f.state="TAXI";f.progress=0;}}
- else if(f.state==="TAXI"){f.progress=Math.min(1,f.progress+dt*.12);const t=f.progress;f.plane.position.set(f.targetX*t,0,4+60*t);f.plane.rotation.y=Math.PI/2;if(t>=1){f.state="PARKED";f.plane.position.set(f.targetX,0,64);f.plane.rotation.y=0;renderFlights();updateActions();toast(f.callsign+" parked at stand "+f.stand+".");}}
- else if(f.state==="SERVICING"){f.service+=dt; if(f.service>=18){f.state="READY";money+=175;$("money").textContent=money.toLocaleString();renderFlights();updateActions();toast("Turnaround complete · 175 Wollars earned.");}}
- else if(f.state==="DEPARTING"){f.progress=Math.min(1,f.progress+dt*.15);f.plane.position.z=64-f.progress*105;f.plane.position.y=f.progress*13;if(f.progress>=1){f.state="COMPLETE";scene.remove(f.plane);money+=250;$("money").textContent=money.toLocaleString();renderFlights();updateActions();toast(f.callsign+" departed · 250 Wollars earned.");}}
+let uiRefresh=0;
+function updatePlaneVisuals(){
+ for(const f of operations.flights){
+  const plane=planeVisuals.get(f.id);if(!plane)continue;
+  if(f.state===FLIGHT_STATES.APPROACHING){plane.position.set(-105,14,-31);plane.rotation.y=Math.PI/2;}
+  else if(f.state===FLIGHT_STATES.LANDING){plane.position.set(-105*(1-f.progress),8*(1-f.progress),-31);plane.rotation.y=Math.PI/2;}
+  else if(f.state===FLIGHT_STATES.TAXI_TO_STAND||f.state===FLIGHT_STATES.PARKED_IDLE||f.state===FLIGHT_STATES.SERVICING||f.state===FLIGHT_STATES.READY_FOR_PUSHBACK||f.state===FLIGHT_STATES.PUSHBACK_AND_TAXI){
+   if(f.position)plane.position.set(f.position.x,0,f.position.z);
+   const route=f.state===FLIGHT_STATES.PUSHBACK_AND_TAXI?[...f.route].reverse():f.route;
+   const next=route[Math.min(f.routeIndex,route.length-1)];
+   if(next&&f.position){const dx=next.x-f.position.x,dz=next.z-f.position.z;if(Math.hypot(dx,dz)>.1)plane.rotation.y=Math.atan2(-dx,-dz);}
+  }
+  else if(f.state===FLIGHT_STATES.TAKEOFF){plane.position.set(0,2+f.progress*22,4-f.progress*115);plane.rotation.y=Math.PI;}
+  else if(f.state===FLIGHT_STATES.COMPLETE){scene.remove(plane);planeVisuals.delete(f.id);}
+ }
 }
 let last=performance.now();
 function animate(now){
  requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.05);last=now;
- flights.forEach(f=>updateFlight(f,dt));
- controls.update();
- const minutes=Math.floor((Date.now()-clockStart)/12000), hh=String(12+Math.floor(minutes/60)%12).padStart(2,"0"), mm=String(minutes%60).padStart(2,"0");
+ operations.tick(dt);updatePlaneVisuals();controls.update();
+ const minutes=Math.floor((Date.now()-clockStart)/12000),hh=String(12+Math.floor(minutes/60)%12).padStart(2,"0"),mm=String(minutes%60).padStart(2,"0");
  $("clock").textContent=hh+":"+mm;
+ uiRefresh+=dt;if(uiRefresh>.35){uiRefresh=0;renderFlights();updateActions();$("money").textContent=operations.money.toLocaleString();}
  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
