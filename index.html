@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07131e">
+  <title>WORLD OF ATC</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+  <div class="vignette"></div>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">W</span><span>WORLD <b>OF ATC</b><small>AIRPORT OPERATIONS SIMULATOR</small></span></a>
+    <div class="top-meta"><span class="live-dot"></span> SIMULATION READY <span class="version">PRE-ALPHA 0.1</span></div>
+  </header>
+  <main id="main-menu" class="menu-screen">
+    <section class="hero-copy">
+      <p class="eyebrow">YOUR AIRPORT. YOUR OPERATION.</p>
+      <h1>THE WORLD<br>IS <em>YOURS</em><br>TO MANAGE.</h1>
+      <p class="intro">Build your aviation empire. Coordinate arrivals, manage every turnaround, and keep the world moving—one flight at a time.</p>
+      <button id="start-button" class="primary-button">ENTER AIRPORT <span>→</span></button>
+      <div class="start-note">FIRST DESTINATION <b>KINGSTON · KIN</b></div>
+    </section>
+    <section class="menu-bottom">
+      <div><span class="mini-label">CAREER</span><b>NEW OPERATOR</b></div>
+      <div><span class="mini-label">LOCATION</span><b>KINGSTON, JAMAICA</b></div>
+      <div><span class="mini-label">STATUS</span><b><i class="live-dot"></i> READY FOR DUTY</b></div>
+    </section>
+  </main>
+  <section id="game-ui" class="game-ui hidden">
+    <div class="airport-heading"><span class="eyebrow">CAREER MODE / JAMAICA</span><h2>NORMAN MANLEY <span>INTERNATIONAL</span></h2><small>KIN / MKJP · KINGSTON, JAMAICA</small></div>
+    <div class="stats">
+      <div><small>WOLLARS</small><b id="money">2,500</b></div>
+      <div><small>AIRPORT LEVEL</small><b>01</b></div>
+      <div><small>LOCAL TIME</small><b id="clock">12:00</b></div>
+      <div><small>WEATHER</small><b>◌ CLEAR</b></div>
+    </div>
+    <div class="ops-panel">
+      <div class="panel-title"><span>FLIGHT OPERATIONS</span><span class="live-tag">● LIVE</span></div>
+      <div id="flight-list" class="flight-list"><p class="empty-state">No active flights. Request an arrival to begin operations.</p></div>
+      <div class="ops-actions">
+        <button id="arrival-button" class="action-button">＋ REQUEST ARRIVAL</button>
+        <button id="service-button" class="action-button secondary" disabled>START TURNAROUND</button>
+        <button id="depart-button" class="action-button secondary" disabled>CLEAR FOR DEPARTURE</button>
+      </div>
+      <p class="hint">Select a flight to view its current operational state.</p>
+    </div>
+    <button id="menu-button" class="back-button">← MAIN MENU</button>
+    <div class="camera-hint">DRAG TO ORBIT · SCROLL TO ZOOM</div>
+  </section>
+  <div id="toast" class="toast"></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
