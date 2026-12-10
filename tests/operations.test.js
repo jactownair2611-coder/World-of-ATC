@@ -19,3 +19,12 @@ test("invalid state transitions are rejected",()=>{
  const sim=new AirportOperations(),f=sim.createArrival().flight;
  assert.throws(()=>sim.transition(f,FLIGHT_STATES.TAKEOFF),/Invalid flight transition/);
 });
+test("Class E aircraft are assigned only to a compatible wide-body stand",()=>{
+ const sim=new AirportOperations();
+ let fifth;
+ for(let i=0;i<5;i++) fifth=sim.createArrival().flight;
+ assert.equal(fifth.aircraftClass,"E");
+ assert.equal(sim.clearToLand(fifth.id).ok,true);
+ assert.equal(fifth.stand.maxClass,"E");
+ assert.equal(fifth.stand.id,"P05");
+});
