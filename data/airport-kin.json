@@ -1,0 +1,71 @@
+{
+  "id": "KIN",
+  "name": "Norman Manley International Airport",
+  "icao": "MKJP",
+  "city": "Kingston",
+  "country": "Jamaica",
+  "stands": [
+    {
+      "id": "P01",
+      "type": "passenger",
+      "maxClass": "C",
+      "x": -46,
+      "z": 64,
+      "jetbridge": true
+    },
+    {
+      "id": "P02",
+      "type": "passenger",
+      "maxClass": "C",
+      "x": -23,
+      "z": 64,
+      "jetbridge": true
+    },
+    {
+      "id": "P03",
+      "type": "passenger",
+      "maxClass": "C",
+      "x": 0,
+      "z": 64,
+      "jetbridge": true
+    },
+    {
+      "id": "P04",
+      "type": "passenger",
+      "maxClass": "C",
+      "x": 23,
+      "z": 64,
+      "jetbridge": false
+    },
+    {
+      "id": "P05",
+      "type": "passenger",
+      "maxClass": "E",
+      "x": 46,
+      "z": 64,
+      "jetbridge": false
+    }
+  ],
+  "taxiNodes": [
+    {
+      "id": "EXIT_A",
+      "x": 0,
+      "z": 4
+    },
+    {
+      "id": "TAXI_MAIN",
+      "x": 0,
+      "z": 28
+    },
+    {
+      "id": "APRON_ENTRY",
+      "x": 0,
+      "z": 45
+    }
+  ],
+  "runway": {
+    "id": "12_30",
+    "lengthMeters": 2720,
+    "singleOccupancy": true
+  }
+}
