@@ -1,0 +1,42 @@
+{
+  "A320": {
+    "name": "Airbus A320",
+    "class": "C",
+    "wingspan": 35.8,
+    "passengers": 180,
+    "turnaroundSeconds": 26,
+    "callsignPrefix": "JAM"
+  },
+  "B738": {
+    "name": "Boeing 737-800",
+    "class": "C",
+    "wingspan": 35.8,
+    "passengers": 189,
+    "turnaroundSeconds": 27,
+    "callsignPrefix": "CAR"
+  },
+  "ATR72": {
+    "name": "ATR 72-600",
+    "class": "B",
+    "wingspan": 27.1,
+    "passengers": 72,
+    "turnaroundSeconds": 22,
+    "callsignPrefix": "SKY"
+  },
+  "A321": {
+    "name": "Airbus A321",
+    "class": "C",
+    "wingspan": 35.8,
+    "passengers": 220,
+    "turnaroundSeconds": 29,
+    "callsignPrefix": "WJA"
+  },
+  "A333": {
+    "name": "Airbus A330-300",
+    "class": "E",
+    "wingspan": 60.3,
+    "passengers": 300,
+    "turnaroundSeconds": 38,
+    "callsignPrefix": "AAL"
+  }
+}
