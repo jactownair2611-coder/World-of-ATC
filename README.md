@@ -2,39 +2,47 @@
 
 A browser-based airport operations and air traffic management simulation built with Three.js.
 
-## Play locally or on GitHub Pages
+## Play on GitHub Pages
 
-This project uses native JavaScript modules and a CDN import map; no build tools are required.
-
-1. Open the repository's **Settings → Pages**.
+1. Open **Settings → Pages** in this repository.
 2. Under **Build and deployment**, choose **Deploy from a branch**.
-3. Select **main** and **/(root)**, then Save.
-4. Open the published Pages URL after deployment completes.
+3. Select `main` and `/(root)`, then Save.
+4. Wait for GitHub Pages to finish publishing.
 
-You can also run it with any static web server. Opening `index.html` directly as a local file may be blocked by browser module security rules.
+The game uses native browser JavaScript modules and a CDN import map. No VS Code or build step is required.
 
-## Current prototype
+## Current prototype — v0.2
 
-- Original main menu and 3D airport scene.
-- Kingston / Norman Manley International (KIN / MKJP) as the starting airport concept.
-- Orbit camera controls.
-- Flight arrival, landing, taxi-to-stand, parked, servicing, ready, and departure states.
-- Basic turnaround and departure rewards.
+- Three-dimensional airport scene with a terminal, control tower, runway, taxiway and apron.
+- KIN / MKJP is the initial airport scenario.
+- Aircraft specification data and five passenger stands with different size limits.
+- Explicit landing clearance and single-runway occupancy lock.
+- Eight-stage flight lifecycle: APPROACHING → LANDING → TAXI_TO_STAND → PARKED_IDLE → SERVICING → READY_FOR_PUSHBACK → PUSHBACK_AND_TAXI → TAKEOFF → COMPLETE.
+- Taxiway node reservations to prevent two aircraft from occupying the same reserved node.
+- Turnaround tasks in three phases: deboarding and baggage unloading; concurrent refueling, catering, cleaning and technical inspection; baggage loading and passenger boarding.
+- Shared pools of service vehicles, so tasks can wait when the relevant vehicle fleet is busy.
+- Turnaround timer starts only after the player assigns the ramp crew.
+- Pushback route, departure runway lock, and basic Wollars rewards.
+- Automated regression tests for runway reservation, lifecycle completion and invalid state transitions.
 
-## Planned simulation systems
+## Run tests
 
-The uploaded design specification is the product direction. The prototype will be expanded in layers:
+With Node.js 22 or newer:
 
-- Accurate airport layout data: runway, taxiway graph, hold-short nodes, passenger and cargo stands.
-- Aircraft size classes A–G, aircraft specifications, and a scalable aircraft model library.
-- Sequential aircraft finite-state machine with runway and taxiway reservations.
-- Turnaround phases: deboarding, concurrent refuel/catering/cleaning/technical checks, boarding, and optional de-icing.
-- Shared ground-service fleets and ramp-agent allocation.
-- Approach, Ground, Delivery, and Departure automation managers.
-- Airline contracts, satisfaction, Wollars, Silver/Gold currencies, XP roads, and airport unlocks.
-- Dynamic weather, METAR integration, day/night cycle, and airport lighting.
-- Additional real-world airports and player-owned airline operations.
+```bash
+npm test
+```
 
-## Development notes
+## Next development milestones
 
-The first release is a playable systems prototype, not a finished or geographically verified replica of KIN. Real-world airport geometry, aircraft assets, and airline liveries will be added through appropriately licensed data and models.
+- Build accurate KIN geometry from verified airport references and expand the airport layout graph.
+- Replace placeholder aircraft with detailed licensed models and standardized service socket anchors.
+- Add moving service trucks, jetbridges, stairs, buses, baggage carts and pushback tugs.
+- Add contracts, airline satisfaction, Airport Pass progression and the three currencies.
+- Add Approach, Ground, Delivery and Departure automation managers.
+- Add weather, METAR options, day/night cycle, airport lighting and camera modes.
+- Expand the aircraft and livery databases and add the remaining playable airports.
+
+## Accuracy note
+
+This is an evolving gameplay prototype. The current airport scene and stand coordinates are simplified placeholders, not a surveyed or geographically exact reconstruction of Norman Manley International Airport. Aircraft specifications and real-world airport layouts will be expanded and verified as the project grows.
